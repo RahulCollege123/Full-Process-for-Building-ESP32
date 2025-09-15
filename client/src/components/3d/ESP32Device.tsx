@@ -1,6 +1,6 @@
 import { useRef, useState } from "react";
 import { useFrame } from "@react-three/fiber";
-import { Text, Box, Line, Cylinder } from "@react-three/drei";
+import { Text, Box, Line, Cylinder, useTexture, Plane } from "@react-three/drei";
 import * as THREE from "three";
 import { usePipeline } from "../../lib/stores/usePipeline";
 
@@ -10,13 +10,19 @@ interface ESP32DeviceProps {
 }
 
 export function ESP32Device({ position, onClick }: ESP32DeviceProps) {
-  const meshRef = useRef<THREE.Mesh>(null);
+  const meshRef = useRef<THREE.Group>(null);
   const watchRef = useRef<THREE.Group>(null);
-  const heartSensorRef = useRef<THREE.Mesh>(null);
-  const spO2SensorRef = useRef<THREE.Mesh>(null);
-  const chargeModuleRef = useRef<THREE.Mesh>(null);
+  const heartSensorRef = useRef<THREE.Group>(null);
+  const spO2SensorRef = useRef<THREE.Group>(null);
+  const chargeModuleRef = useRef<THREE.Group>(null);
   const [hovered, setHovered] = useState(false);
   const { sensorData, isTransmitting } = usePipeline();
+
+  // Load textures for realistic components
+  const esp32Texture = useTexture("/textures/esp32-board.png");
+  const heartSensorTexture = useTexture("/textures/heart-sensor.png");
+  const spO2SensorTexture = useTexture("/textures/spo2-sensor.png");
+  const batteryModuleTexture = useTexture("/textures/battery-module.png");
 
   useFrame((state) => {
     if (meshRef.current) {
@@ -47,10 +53,13 @@ export function ESP32Device({ position, onClick }: ESP32DeviceProps) {
     }
 
     if (chargeModuleRef.current) {
-      // Gentle charge indicator animation
-      const material = chargeModuleRef.current.material as THREE.MeshStandardMaterial;
-      if (material && material.emissiveIntensity !== undefined) {
-        material.emissiveIntensity = 0.3 + Math.sin(state.clock.elapsedTime * 2) * 0.2;
+      // Gentle charge indicator animation - apply to the plane child
+      const plane = chargeModuleRef.current.children.find(child => child.type === 'Mesh') as THREE.Mesh;
+      if (plane && plane.material) {
+        const material = plane.material as THREE.MeshStandardMaterial;
+        if (material.emissiveIntensity !== undefined) {
+          material.emissiveIntensity = 0.2 + Math.sin(state.clock.elapsedTime * 2) * 0.1;
+        }
       }
     }
   });
@@ -63,61 +72,65 @@ export function ESP32Device({ position, onClick }: ESP32DeviceProps) {
   return (
     <group position={position}>
       {/* Main ESP32 board */}
-      <Box
-        ref={meshRef}
-        args={[2, 0.3, 1.2]}
-        onClick={handleClick}
-        onPointerEnter={() => setHovered(true)}
-        onPointerLeave={() => setHovered(false)}
-      >
-        <meshStandardMaterial
-          color={hovered ? "#22c55e" : "#1f2937"}
-          emissive={isTransmitting ? "#10b981" : "#000000"}
-          emissiveIntensity={isTransmitting ? 0.3 : 0}
-        />
-      </Box>
+      <group ref={meshRef} onClick={handleClick} onPointerEnter={() => setHovered(true)} onPointerLeave={() => setHovered(false)}>
+        <Plane args={[2, 1.2]} rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.05, 0]}>
+          <meshStandardMaterial
+            map={esp32Texture}
+            emissive={hovered ? "#22c55e" : isTransmitting ? "#10b981" : "#000000"}
+            emissiveIntensity={hovered ? 0.2 : isTransmitting ? 0.1 : 0}
+            transparent
+          />
+        </Plane>
+        {/* Board thickness */}
+        <Box args={[2, 0.05, 1.2]} position={[0, 0, 0]}>
+          <meshStandardMaterial color="#1a472a" />
+        </Box>
+      </group>
 
       {/* Heart Rate Sensor Module */}
-      <Box
-        ref={heartSensorRef}
-        args={[0.6, 0.2, 0.4]}
-        position={[-2.5, 0.1, 0.8]}
-        onClick={handleClick}
-      >
-        <meshStandardMaterial
-          color="#1a1a1a"
-          emissive={isTransmitting ? "#ef4444" : "#000000"}
-          emissiveIntensity={isTransmitting ? 0.4 : 0}
-        />
-      </Box>
+      <group ref={heartSensorRef} position={[-2.5, 0.1, 0.8]} onClick={handleClick}>
+        <Plane args={[0.6, 0.4]} rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.05, 0]}>
+          <meshStandardMaterial
+            map={heartSensorTexture}
+            emissive={isTransmitting ? "#ef4444" : "#000000"}
+            emissiveIntensity={isTransmitting ? 0.3 : 0}
+            transparent
+          />
+        </Plane>
+        <Box args={[0.6, 0.05, 0.4]} position={[0, 0, 0]}>
+          <meshStandardMaterial color="#1a1a1a" />
+        </Box>
+      </group>
 
       {/* SpO2 Sensor Module */}
-      <Box
-        ref={spO2SensorRef}
-        args={[0.5, 0.15, 0.3]}
-        position={[-2.5, 0.1, -0.8]}
-        onClick={handleClick}
-      >
-        <meshStandardMaterial
-          color="#2d2d2d"
-          emissive={isTransmitting ? "#3b82f6" : "#000000"}
-          emissiveIntensity={isTransmitting ? 0.3 : 0}
-        />
-      </Box>
+      <group ref={spO2SensorRef} position={[-2.5, 0.1, -0.8]} onClick={handleClick}>
+        <Plane args={[0.5, 0.3]} rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.05, 0]}>
+          <meshStandardMaterial
+            map={spO2SensorTexture}
+            emissive={isTransmitting ? "#3b82f6" : "#000000"}
+            emissiveIntensity={isTransmitting ? 0.2 : 0}
+            transparent
+          />
+        </Plane>
+        <Box args={[0.5, 0.05, 0.3]} position={[0, 0, 0]}>
+          <meshStandardMaterial color="#2d2d2d" />
+        </Box>
+      </group>
 
       {/* Charge Module */}
-      <Box
-        ref={chargeModuleRef}
-        args={[0.8, 0.1, 0.5]}
-        position={[2.5, 0.1, 0]}
-        onClick={handleClick}
-      >
-        <meshStandardMaterial
-          color="#1e40af"
-          emissive="#3b82f6"
-          emissiveIntensity={0.3}
-        />
-      </Box>
+      <group ref={chargeModuleRef} position={[2.5, 0.1, 0]} onClick={handleClick}>
+        <Plane args={[0.8, 0.5]} rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.05, 0]}>
+          <meshStandardMaterial
+            map={batteryModuleTexture}
+            emissive="#3b82f6"
+            emissiveIntensity={0.2}
+            transparent
+          />
+        </Plane>
+        <Box args={[0.8, 0.05, 0.5]} position={[0, 0, 0]}>
+          <meshStandardMaterial color="#1e40af" />
+        </Box>
+      </group>
 
       {/* Connection Wires */}
       <Line
