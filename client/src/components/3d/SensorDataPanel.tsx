@@ -1,13 +1,35 @@
 import { Card, CardContent, CardHeader, CardTitle } from "../ui/card";
 import { Badge } from "../ui/badge";
 import { DataPanel } from "../ui/data-panel";
+import { Button } from "../ui/button";
+import { Slider } from "../ui/slider";
 import { usePipeline } from "../../lib/stores/usePipeline";
-import { Activity, Heart, Thermometer, Droplets, Wifi } from "lucide-react";
+import { Activity, Heart, Thermometer, Droplets, Wifi, X, Volume2 } from "lucide-react";
+import { useState } from "react";
 
 export function SensorDataPanel() {
   const { sensorData, isTransmitting, selectedNode } = usePipeline();
+  const [isPanelVisible, setIsPanelVisible] = useState(true);
+  const [alertVolume, setAlertVolume] = useState([50]);
+  const [refreshRate, setRefreshRate] = useState([2]);
 
   if (!sensorData) return null;
+
+  // Show floating restore button when panel is hidden
+  if (!isPanelVisible) {
+    return (
+      <div className="absolute top-4 left-4 z-10">
+        <Button
+          onClick={() => setIsPanelVisible(true)}
+          className="bg-green-600 hover:bg-green-700 text-white shadow-lg"
+          size="sm"
+        >
+          <Activity className="h-4 w-4 mr-2" />
+          Show Sensor Data
+        </Button>
+      </div>
+    );
+  }
 
   const getHeartRateStatus = (hr: number) => {
     if (hr < 60) return { status: "low", color: "bg-blue-500" };
@@ -31,10 +53,18 @@ export function SensorDataPanel() {
           <CardTitle className="flex items-center gap-2 text-lg">
             <Activity className="h-5 w-5 text-green-400" />
             Live Sensor Data
-            <Badge variant={isTransmitting ? "default" : "secondary"} className="ml-auto">
+            <Badge variant={isTransmitting ? "default" : "secondary"} className="ml-2">
               <Wifi className="h-3 w-3 mr-1" />
               {isTransmitting ? "Transmitting" : "Offline"}
             </Badge>
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={() => setIsPanelVisible(false)}
+              className="ml-auto text-gray-400 hover:text-white p-1"
+            >
+              <X className="h-4 w-4" />
+            </Button>
           </CardTitle>
         </CardHeader>
         <CardContent className="space-y-4">
@@ -62,7 +92,40 @@ export function SensorDataPanel() {
             statusColor="bg-blue-500"
           />
 
-          <div className="text-xs text-gray-400 mt-2">
+          <div className="space-y-3 mt-4 pt-3 border-t border-gray-700">
+            <div className="flex items-center gap-3">
+              <Volume2 className="h-4 w-4 text-gray-400" />
+              <span className="text-sm text-gray-300 min-w-0 flex-1">Alert Volume</span>
+              <div className="flex-1 max-w-20">
+                <Slider
+                  value={alertVolume}
+                  onValueChange={setAlertVolume}
+                  max={100}
+                  step={1}
+                  className="w-full"
+                />
+              </div>
+              <span className="text-xs text-gray-400 min-w-8">{alertVolume[0]}%</span>
+            </div>
+            
+            <div className="flex items-center gap-3">
+              <Activity className="h-4 w-4 text-gray-400" />
+              <span className="text-sm text-gray-300 min-w-0 flex-1">Refresh Rate</span>
+              <div className="flex-1 max-w-20">
+                <Slider
+                  value={refreshRate}
+                  onValueChange={setRefreshRate}
+                  min={1}
+                  max={10}
+                  step={1}
+                  className="w-full"
+                />
+              </div>
+              <span className="text-xs text-gray-400 min-w-8">{refreshRate[0]}s</span>
+            </div>
+          </div>
+
+          <div className="text-xs text-gray-400 mt-3">
             Last updated: {new Date(sensorData.timestamp).toLocaleTimeString()}
           </div>
         </CardContent>
