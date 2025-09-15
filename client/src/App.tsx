@@ -71,7 +71,7 @@ function App() {
         <>
           <Canvas
             camera={{
-              position: [0, 8, 12],
+              position: [-5, 5, 5],
               fov: 50,
               near: 0.1,
               far: 100
@@ -111,8 +111,11 @@ function App() {
               enablePan={true}
               enableZoom={true}
               enableRotate={true}
-              minDistance={5}
-              maxDistance={30}
+              minDistance={0.5}
+              maxDistance={50}
+              target={[-8, 0, 0]}
+              enableDamping={true}
+              dampingFactor={0.05}
             />
           </Canvas>
 
