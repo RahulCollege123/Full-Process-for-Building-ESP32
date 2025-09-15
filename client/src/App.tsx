@@ -111,11 +111,14 @@ function App() {
               enablePan={true}
               enableZoom={true}
               enableRotate={true}
-              minDistance={0.5}
+              minDistance={1.0}
               maxDistance={50}
               target={[-8, 0, 0]}
               enableDamping={true}
               dampingFactor={0.05}
+              zoomSpeed={1.5}
+              panSpeed={1.2}
+              rotateSpeed={1.0}
             />
           </Canvas>
 

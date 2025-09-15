@@ -11,7 +11,6 @@ interface ESP32DeviceProps {
 
 export function ESP32Device({ position, onClick }: ESP32DeviceProps) {
   const meshRef = useRef<THREE.Group>(null);
-  const watchRef = useRef<THREE.Group>(null);
   const heartSensorRef = useRef<THREE.Group>(null);
   const spO2SensorRef = useRef<THREE.Group>(null);
   const chargeModuleRef = useRef<THREE.Group>(null);
@@ -19,10 +18,9 @@ export function ESP32Device({ position, onClick }: ESP32DeviceProps) {
   const { sensorData, isTransmitting } = usePipeline();
 
   // Load textures for realistic components
-  const esp32Texture = useTexture("/textures/esp32-board.png");
-  const heartSensorTexture = useTexture("/textures/heart-sensor.png");
-  const spO2SensorTexture = useTexture("/textures/spo2-sensor.png");
-  const batteryModuleTexture = useTexture("/textures/battery-module.png");
+  const heartSensorLEDTexture = useTexture("/textures/heart-rate-leds.png");
+  const spO2SensorChipTexture = useTexture("/textures/spo2-sensor-chip.png");
+  const watchFaceTexture = useTexture("/textures/watch-face.png");
 
   useFrame((state) => {
     if (meshRef.current) {
@@ -36,10 +34,7 @@ export function ESP32Device({ position, onClick }: ESP32DeviceProps) {
       }
     }
 
-    // Animate watch display
-    if (watchRef.current) {
-      watchRef.current.rotation.z = state.clock.elapsedTime * 0.5;
-    }
+    // Remove watch rotation - hands are now static
 
     // Pulse sensors when active
     if (heartSensorRef.current && isTransmitting) {
@@ -106,32 +101,36 @@ export function ESP32Device({ position, onClick }: ESP32DeviceProps) {
 
       {/* Heart Rate Sensor - Bottom of watch */}
       <group ref={heartSensorRef} position={[0, -0.1, 1.5]} onClick={handleClick}>
-        <Cylinder args={[0.2, 0.2, 0.1]} rotation={[0, 0, 0]}>
+        {/* Sensor base */}
+        <Cylinder args={[0.25, 0.25, 0.08]} rotation={[0, 0, 0]}>
+          <meshStandardMaterial color="#1a1a1a" />
+        </Cylinder>
+        {/* Heart sensor LEDs image */}
+        <Plane args={[0.4, 0.4]} rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.05, 0]}>
           <meshStandardMaterial
-            color="#1a1a1a"
+            map={heartSensorLEDTexture}
             emissive={isTransmitting ? "#ef4444" : "#000000"}
-            emissiveIntensity={isTransmitting ? 0.8 : 0}
+            emissiveIntensity={isTransmitting ? 0.6 : 0.1}
+            transparent
           />
-        </Cylinder>
-        {/* Heart sensor LEDs */}
-        <Cylinder args={[0.15, 0.15, 0.12]} rotation={[0, 0, 0]} position={[0, 0, 0]}>
-          <meshStandardMaterial
-            color="#ef4444"
-            emissive="#ef4444"
-            emissiveIntensity={isTransmitting ? 1 : 0.3}
-          />
-        </Cylinder>
+        </Plane>
       </group>
 
       {/* SpO2 Sensor - Bottom right of watch */}
       <group ref={spO2SensorRef} position={[0.8, -0.1, 1.2]} onClick={handleClick}>
-        <Cylinder args={[0.15, 0.15, 0.08]} rotation={[0, 0, 0]}>
-          <meshStandardMaterial
-            color="#2d2d2d"
-            emissive={isTransmitting ? "#3b82f6" : "#000000"}
-            emissiveIntensity={isTransmitting ? 0.6 : 0}
-          />
+        {/* Sensor base */}
+        <Cylinder args={[0.18, 0.18, 0.06]} rotation={[0, 0, 0]}>
+          <meshStandardMaterial color="#2d2d2d" />
         </Cylinder>
+        {/* SpO2 sensor chip image */}
+        <Plane args={[0.3, 0.3]} rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.04, 0]}>
+          <meshStandardMaterial
+            map={spO2SensorChipTexture}
+            emissive={isTransmitting ? "#3b82f6" : "#000000"}
+            emissiveIntensity={isTransmitting ? 0.4 : 0.1}
+            transparent
+          />
+        </Plane>
       </group>
 
       {/* Power Module - Left side of watch */}
@@ -177,38 +176,66 @@ export function ESP32Device({ position, onClick }: ESP32DeviceProps) {
       />
 
       {/* Enhanced Watch Display */}
-      <group ref={watchRef} position={[0, 0.45, 0]}>
-        {/* Watch screen */}
-        <Cylinder args={[0.8, 0.8, 0.02]} rotation={[0, 0, 0]} position={[0, 0, 0]}>
+      <group position={[0, 0.45, 0]}>
+        {/* Watch face with actual watch image */}
+        <Plane args={[1.4, 1.4]} rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.01, 0]}>
           <meshStandardMaterial
-            color="#000000"
+            map={watchFaceTexture}
             emissive="#003d00"
-            emissiveIntensity={0.3}
+            emissiveIntensity={0.2}
+            transparent
           />
-        </Cylinder>
-        
-        {/* Watch hour markers */}
-        {Array.from({ length: 12 }, (_, i) => {
-          const angle = (i * Math.PI * 2) / 12;
-          const x = Math.cos(angle) * 0.65;
-          const z = Math.sin(angle) * 0.65;
-          return (
-            <Box key={i} args={[0.02, 0.02, 0.05]} position={[x, 0.02, z]}>
-              <meshStandardMaterial 
-                color="#10b981" 
-                emissive="#10b981" 
-                emissiveIntensity={0.8} 
-              />
-            </Box>
-          );
-        })}
+        </Plane>
 
-        {/* Digital display in center */}
+        {/* Static watch hands (completely non-rotating) */}
+        <group position={[0, 0.02, 0]}>
+          {/* Hour hand pointing to 2 o'clock */}
+          <Box args={[0.03, 0.01, 0.4]} position={[0.15, 0, 0.35]} rotation={[0, Math.PI / 6, 0]}>
+            <meshStandardMaterial 
+              color="#ffffff" 
+              emissive="#ffffff"
+              emissiveIntensity={0.5}
+            />
+          </Box>
+          
+          {/* Minute hand pointing to 10 minutes */}
+          <Box args={[0.02, 0.01, 0.6]} position={[0.25, 0, 0.52]} rotation={[0, Math.PI / 3, 0]}>
+            <meshStandardMaterial 
+              color="#ffffff" 
+              emissive="#ffffff"
+              emissiveIntensity={0.5}
+            />
+          </Box>
+
+          {/* Second hand pointing to 30 seconds - completely static */}
+          <Box 
+            args={[0.01, 0.01, 0.65]} 
+            position={[0, 0, 0.65]} 
+            rotation={[0, 0, 0]}
+          >
+            <meshStandardMaterial 
+              color="#ef4444" 
+              emissive="#ef4444"
+              emissiveIntensity={0.6}
+            />
+          </Box>
+
+          {/* Center dot */}
+          <Cylinder args={[0.04, 0.04, 0.02]} position={[0, 0, 0]}>
+            <meshStandardMaterial 
+              color="#ffffff" 
+              emissive="#ffffff"
+              emissiveIntensity={0.6}
+            />
+          </Cylinder>
+        </group>
+
+        {/* Digital display in corner */}
         {sensorData && (
           <>
             <Text
-              position={[0, 0.03, 0]}
-              fontSize={0.1}
+              position={[0.4, 0.03, -0.4]}
+              fontSize={0.08}
               color="#00ff00"
               anchorX="center"
               anchorY="middle"
@@ -217,8 +244,8 @@ export function ESP32Device({ position, onClick }: ESP32DeviceProps) {
               {`${sensorData.heartRate}`}
             </Text>
             <Text
-              position={[0, 0.03, -0.15]}
-              fontSize={0.05}
+              position={[0.4, 0.03, -0.55]}
+              fontSize={0.04}
               color="#00aa00"
               anchorX="center"
               anchorY="middle"
@@ -227,14 +254,14 @@ export function ESP32Device({ position, onClick }: ESP32DeviceProps) {
               BPM
             </Text>
             <Text
-              position={[0, 0.03, 0.2]}
-              fontSize={0.06}
+              position={[-0.4, 0.03, -0.4]}
+              fontSize={0.05}
               color="#0088ff"
               anchorX="center"
               anchorY="middle"
               rotation={[-Math.PI / 2, 0, 0]}
             >
-              {`SpO2: ${sensorData.spO2}%`}
+              {`${sensorData.spO2}%`}
             </Text>
           </>
         )}
