@@ -1,6 +1,6 @@
 import { useRef, useState, useMemo } from "react";
 import { useFrame } from "@react-three/fiber";
-import { Text, Box, Line, useGLTF } from "@react-three/drei";
+import { Text, Box, Cylinder, useGLTF } from "@react-three/drei";
 import * as THREE from "three";
 import { usePipeline } from "../../lib/stores/usePipeline";
 
@@ -18,12 +18,10 @@ export function ESP32Device({ position, onClick }: ESP32DeviceProps) {
   const { sensorData, isTransmitting } = usePipeline();
 
   // Load realistic 3D models based on actual sensor images
-  const esp32Model = useGLTF("/models/esp32-board-realistic.glb");
   const heartSensorModel = useGLTF("/models/heart-rate-sensor-realistic.glb");
   const additionalSensorModel = useGLTF("/models/sensor-module-realistic.glb");
 
   // Memoize cloned models to avoid re-cloning on every render
-  const esp32Scene = useMemo(() => esp32Model.scene.clone(), [esp32Model.scene]);
   const heartSensorScene = useMemo(() => heartSensorModel.scene.clone(), [heartSensorModel.scene]);
   const additionalSensorScene = useMemo(() => additionalSensorModel.scene.clone(), [additionalSensorModel.scene]);
   const additionalSensorScene2 = useMemo(() => additionalSensorModel.scene.clone(), [additionalSensorModel.scene]);
@@ -31,7 +29,7 @@ export function ESP32Device({ position, onClick }: ESP32DeviceProps) {
   useFrame((state) => {
     if (meshRef.current) {
       // Gentle floating animation
-      meshRef.current.position.y = position[1] + Math.sin(state.clock.elapsedTime) * 0.1;
+      meshRef.current.position.y = Math.sin(state.clock.elapsedTime) * 0.1;
       
       // Pulse when transmitting
       if (isTransmitting) {
@@ -64,193 +62,213 @@ export function ESP32Device({ position, onClick }: ESP32DeviceProps) {
 
   return (
     <group position={position}>
-      {/* Main ESP32 Development Board */}
+      {/* Compact Integrated Smartwatch */}
       <group ref={meshRef} onClick={handleClick} onPointerEnter={() => setHovered(true)} onPointerLeave={() => setHovered(false)}>
-        <primitive 
-          object={esp32Scene} 
-          scale={[2.5, 2.5, 2.5]} 
-          rotation={[0, 0, 0]}
-          position={[0, 0, 0]}
-        />
-        {/* Hover glow effect */}
-        {hovered && (
-          <Box args={[4, 0.2, 2]} position={[0, -0.1, 0]}>
+        {/* Main watch case - circular and compact */}
+        <Cylinder args={[0.8, 0.8, 0.25]} rotation={[0, 0, 0]} position={[0, 0.125, 0]}>
+          <meshStandardMaterial
+            color={hovered ? "#2a2a2a" : "#1a1a1a"}
+            emissive={hovered ? "#22c55e" : isTransmitting ? "#10b981" : "#000000"}
+            emissiveIntensity={hovered ? 0.2 : isTransmitting ? 0.1 : 0}
+            metalness={0.8}
+            roughness={0.2}
+          />
+        </Cylinder>
+        
+        {/* Watch back cover */}
+        <Cylinder args={[0.78, 0.78, 0.03]} rotation={[0, 0, 0]} position={[0, -0.01, 0]}>
+          <meshStandardMaterial
+            color="#1a1a1a"
+            metalness={0.7}
+            roughness={0.3}
+          />
+        </Cylinder>
+        
+        {/* Watch bezel */}
+        <Cylinder args={[0.85, 0.85, 0.08]} rotation={[0, 0, 0]} position={[0, 0.28, 0]}>
+          <meshStandardMaterial
+            color="#4a5568"
+            metalness={0.9}
+            roughness={0.1}
+          />
+        </Cylinder>
+        
+        {/* Digital Crown - properly oriented */}
+        <Cylinder args={[0.04, 0.04, 0.1]} rotation={[0, 0, Math.PI / 2]} position={[0.85, 0.125, 0]}>
+          <meshStandardMaterial
+            color="#6b7280"
+            metalness={0.9}
+            roughness={0.1}
+          />
+        </Cylinder>
+
+        {/* Heart Rate Sensor - integrated in watch back */}
+        <group ref={heartSensorRef} position={[0.3, -0.008, 0.3]}>
+          <primitive 
+            object={heartSensorScene} 
+            scale={[0.3, 0.3, 0.3]} 
+            rotation={[-Math.PI / 2, 0, 0]}
+            position={[0, 0, 0]}
+          />
+          {/* Sensor window */}
+          <Cylinder args={[0.12, 0.12, 0.02]} rotation={[0, 0, 0]} position={[0, -0.007, 0]}>
             <meshStandardMaterial
-              color="#22c55e"
-              emissive="#22c55e"
-              emissiveIntensity={0.3}
+              color="#1a1a1a"
+              emissive={isTransmitting ? "#ef4444" : "#000000"}
+              emissiveIntensity={isTransmitting ? 0.6 : 0}
               transparent
-              opacity={0.5}
+              opacity={0.8}
             />
-          </Box>
-        )}
-      </group>
+          </Cylinder>
+        </group>
 
-      {/* Heart Rate Sensor Module */}
-      <group ref={heartSensorRef} position={[1.5, 0.2, 1.2]} onClick={handleClick}>
-        <primitive 
-          object={heartSensorScene} 
-          scale={[3, 3, 3]} 
-          rotation={[0, Math.PI / 4, 0]}
-          position={[0, 0, 0]}
-        />
-        {/* Active glow when transmitting */}
-        {isTransmitting && (
-          <Box args={[0.8, 0.1, 0.8]} position={[0, -0.05, 0]}>
+        {/* SpO2 Sensor - integrated in watch back */}
+        <group ref={spO2SensorRef} position={[-0.3, -0.008, 0.3]}>
+          <primitive 
+            object={additionalSensorScene} 
+            scale={[0.25, 0.25, 0.25]} 
+            rotation={[-Math.PI / 2, 0, 0]}
+            position={[0, 0, 0]}
+          />
+          {/* Sensor window */}
+          <Cylinder args={[0.1, 0.1, 0.02]} rotation={[0, 0, 0]} position={[0, -0.007, 0]}>
             <meshStandardMaterial
-              color="#ef4444"
-              emissive="#ef4444"
-              emissiveIntensity={0.4}
+              color="#2d2d2d"
+              emissive={isTransmitting ? "#3b82f6" : "#000000"}
+              emissiveIntensity={isTransmitting ? 0.4 : 0}
               transparent
-              opacity={0.6}
+              opacity={0.8}
             />
-          </Box>
-        )}
-      </group>
+          </Cylinder>
+        </group>
 
-      {/* SpO2 Sensor Module */}
-      <group ref={spO2SensorRef} position={[-1.5, 0.2, 1.2]} onClick={handleClick}>
-        <primitive 
-          object={additionalSensorScene} 
-          scale={[3, 3, 3]} 
-          rotation={[0, -Math.PI / 4, 0]}
-          position={[0, 0, 0]}
-        />
-        {/* Active glow when transmitting */}
-        {isTransmitting && (
-          <Box args={[0.6, 0.1, 0.6]} position={[0, -0.05, 0]}>
+        {/* Temperature Sensor - integrated in watch back */}
+        <group ref={additionalSensorRef} position={[0, -0.008, -0.3]}>
+          <primitive 
+            object={additionalSensorScene2} 
+            scale={[0.2, 0.2, 0.2]} 
+            rotation={[-Math.PI / 2, 0, 0]}
+            position={[0, 0, 0]}
+          />
+          {/* Sensor window */}
+          <Cylinder args={[0.06, 0.06, 0.02]} rotation={[0, 0, 0]} position={[0, -0.007, 0]}>
             <meshStandardMaterial
-              color="#3b82f6"
-              emissive="#3b82f6"
-              emissiveIntensity={0.4}
+              color="#3d3d3d"
+              emissive={isTransmitting ? "#f59e0b" : "#000000"}
+              emissiveIntensity={isTransmitting ? 0.3 : 0}
               transparent
-              opacity={0.6}
+              opacity={0.8}
             />
-          </Box>
-        )}
-      </group>
+          </Cylinder>
+        </group>
 
-      {/* Additional Sensor Module */}
-      <group ref={additionalSensorRef} position={[0, 0.2, -1.8]} onClick={handleClick}>
-        <primitive 
-          object={additionalSensorScene2} 
-          scale={[2.8, 2.8, 2.8]} 
-          rotation={[0, Math.PI, 0]}
-          position={[0, 0, 0]}
-        />
-        {/* Active glow when transmitting */}
-        {isTransmitting && (
-          <Box args={[0.7, 0.1, 0.7]} position={[0, -0.05, 0]}>
-            <meshStandardMaterial
-              color="#f59e0b"
-              emissive="#f59e0b"
-              emissiveIntensity={0.4}
-              transparent
-              opacity={0.6}
-            />
-          </Box>
-        )}
-      </group>
+        {/* Watch Band - extends along Z axis */}
+        <Box args={[0.25, 0.12, 1.6]} position={[0, 0.125, -1.2]}>
+          <meshStandardMaterial 
+            color="#2d3748" 
+            roughness={0.6}
+            metalness={0.1}
+          />
+        </Box>
+        
+        <Box args={[0.25, 0.12, 1.6]} position={[0, 0.125, 1.2]}>
+          <meshStandardMaterial 
+            color="#2d3748" 
+            roughness={0.6}
+            metalness={0.1}
+          />
+        </Box>
+        
+        {/* Spring bars (connection links) */}
+        <Cylinder args={[0.03, 0.03, 0.15]} rotation={[0, 0, Math.PI / 2]} position={[0, 0.125, -0.9]}>
+          <meshStandardMaterial color="#6b7280" metalness={0.8} roughness={0.2} />
+        </Cylinder>
+        <Cylinder args={[0.03, 0.03, 0.15]} rotation={[0, 0, Math.PI / 2]} position={[0, 0.125, 0.9]}>
+          <meshStandardMaterial color="#6b7280" metalness={0.8} roughness={0.2} />
+        </Cylinder>
 
-      {/* Connection Wires */}
-      <Line
-        points={[[0.8, 0.1, 0.2], [1.5, 0.1, 1.2]]}
-        color="#ef4444"
-        lineWidth={3}
-      />
-      <Line
-        points={[[-0.8, 0.1, 0.2], [-1.5, 0.1, 1.2]]}
-        color="#3b82f6"
-        lineWidth={3}
-      />
-      <Line
-        points={[[0, 0.1, -0.5], [0, 0.1, -1.8]]}
-        color="#f59e0b"
-        lineWidth={3}
-      />
-
-      {/* WiFi Antenna */}
-      <Box args={[0.05, 0.6, 0.05]} position={[0, 0.7, 0]}>
-        <meshStandardMaterial color="#6b7280" metalness={0.8} roughness={0.2} />
-      </Box>
-      
-      {/* Status LED indicators */}
-      <Box args={[0.1, 0.05, 0.1]} position={[1.5, 0.3, 0]} rotation={[0, 0, 0]}>
-        <meshStandardMaterial
-          color={isTransmitting ? "#22c55e" : "#374151"}
-          emissive={isTransmitting ? "#22c55e" : "#000000"}
-          emissiveIntensity={isTransmitting ? 0.8 : 0}
-        />
-      </Box>
+        {/* Watch Face Display */}
+        <Cylinder args={[0.7, 0.7, 0.02]} rotation={[0, 0, 0]} position={[0, 0.32, 0]}>
+          <meshStandardMaterial
+            color="#000000"
+            emissive="#003d00"
+            emissiveIntensity={0.3}
+          />
+        </Cylinder>
+        
+        {/* Status LED - small and integrated */}
+        <Cylinder args={[0.02, 0.02, 0.03]} position={[0.6, 0.32, 0]} rotation={[0, 0, 0]}>
+          <meshStandardMaterial
+            color={isTransmitting ? "#22c55e" : "#374151"}
+            emissive={isTransmitting ? "#22c55e" : "#000000"}
+            emissiveIntensity={isTransmitting ? 0.8 : 0}
+          />
+        </Cylinder>
 
       {/* Main Label */}
       <Text
-        position={[0, -0.8, 0]}
-        fontSize={0.25}
+        position={[0, -0.4, 0]}
+        fontSize={0.15}
         color="#ffffff"
         anchorX="center"
         anchorY="middle"
       >
-        ESP32 IoT Hub
+        Health Watch
       </Text>
 
-      {/* Sensor labels */}
-      <Text
-        position={[1.5, -0.2, 1.2]}
-        fontSize={0.12}
-        color="#ef4444"
-        anchorX="center"
-        anchorY="middle"
-      >
-        Heart Rate
-      </Text>
-      <Text
-        position={[-1.5, -0.2, 1.2]}
-        fontSize={0.12}
-        color="#3b82f6"
-        anchorX="center"
-        anchorY="middle"
-      >
-        SpO2 Sensor
-      </Text>
-      <Text
-        position={[0, -0.2, -1.8]}
-        fontSize={0.12}
-        color="#f59e0b"
-        anchorX="center"
-        anchorY="middle"
-      >
-        Temp Sensor
-      </Text>
+        {/* Digital Display on Watch Face */}
+        {sensorData && (
+          <>
+            <Text
+              position={[0, 0.33, 0]}
+              fontSize={0.08}
+              color="#00ff00"
+              anchorX="center"
+              anchorY="middle"
+              rotation={[0, 0, 0]}
+            >
+              {`❤ ${sensorData.heartRate}`}
+            </Text>
+            <Text
+              position={[-0.25, 0.33, 0]}
+              fontSize={0.06}
+              color="#0088ff"
+              anchorX="center"
+              anchorY="middle"
+              rotation={[0, 0, 0]}
+            >
+              {`${sensorData.spO2}%`}
+            </Text>
+            <Text
+              position={[0.25, 0.33, 0]}
+              fontSize={0.06}
+              color="#ff8800"
+              anchorX="center"
+              anchorY="middle"
+              rotation={[0, 0, 0]}
+            >
+              {`${sensorData.temperature.toFixed(1)}°`}
+            </Text>
+          </>
+        )}
+      </group>
 
-      {/* Real-time sensor readings display */}
+      {/* Status display below watch */}
       {sensorData && (
-        <>
-          <Text
-            position={[0, -1.1, 0]}
-            fontSize={0.12}
-            color="#10b981"
-            anchorX="center"
-            anchorY="middle"
-          >
-            {`❤️ ${sensorData.heartRate} BPM | 🩸 ${sensorData.spO2}% | 🌡️ ${sensorData.temperature.toFixed(1)}°C`}
-          </Text>
-          <Text
-            position={[0, -1.3, 0]}
-            fontSize={0.1}
-            color="#22c55e"
-            anchorX="center"
-            anchorY="middle"
-          >
-            Status: {isTransmitting ? "Transmitting" : "Standby"} | Battery: 87%
-          </Text>
-        </>
+        <Text
+          position={[0, -0.6, 0]}
+          fontSize={0.08}
+          color="#10b981"
+          anchorX="center"
+          anchorY="middle"
+        >
+          {isTransmitting ? "📡 Active" : "⏸️ Standby"} | 🔋 87%
+        </Text>
       )}
     </group>
   );
 }
 
 // Preload the 3D models
-useGLTF.preload("/models/esp32-board-realistic.glb");
 useGLTF.preload("/models/heart-rate-sensor-realistic.glb");
 useGLTF.preload("/models/sensor-module-realistic.glb");
