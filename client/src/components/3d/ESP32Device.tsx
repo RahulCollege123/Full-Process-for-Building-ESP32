@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useRef, useState, useMemo } from "react";
 import { useFrame } from "@react-three/fiber";
 import { Text, Box, Line, useGLTF } from "@react-three/drei";
 import * as THREE from "three";
@@ -21,6 +21,12 @@ export function ESP32Device({ position, onClick }: ESP32DeviceProps) {
   const esp32Model = useGLTF("/models/esp32-board-realistic.glb");
   const heartSensorModel = useGLTF("/models/heart-rate-sensor-realistic.glb");
   const additionalSensorModel = useGLTF("/models/sensor-module-realistic.glb");
+
+  // Memoize cloned models to avoid re-cloning on every render
+  const esp32Scene = useMemo(() => esp32Model.scene.clone(), [esp32Model.scene]);
+  const heartSensorScene = useMemo(() => heartSensorModel.scene.clone(), [heartSensorModel.scene]);
+  const additionalSensorScene = useMemo(() => additionalSensorModel.scene.clone(), [additionalSensorModel.scene]);
+  const additionalSensorScene2 = useMemo(() => additionalSensorModel.scene.clone(), [additionalSensorModel.scene]);
 
   useFrame((state) => {
     if (meshRef.current) {
@@ -61,7 +67,7 @@ export function ESP32Device({ position, onClick }: ESP32DeviceProps) {
       {/* Main ESP32 Development Board */}
       <group ref={meshRef} onClick={handleClick} onPointerEnter={() => setHovered(true)} onPointerLeave={() => setHovered(false)}>
         <primitive 
-          object={esp32Model.scene.clone()} 
+          object={esp32Scene} 
           scale={[2.5, 2.5, 2.5]} 
           rotation={[0, 0, 0]}
           position={[0, 0, 0]}
@@ -83,7 +89,7 @@ export function ESP32Device({ position, onClick }: ESP32DeviceProps) {
       {/* Heart Rate Sensor Module */}
       <group ref={heartSensorRef} position={[1.5, 0.2, 1.2]} onClick={handleClick}>
         <primitive 
-          object={heartSensorModel.scene.clone()} 
+          object={heartSensorScene} 
           scale={[3, 3, 3]} 
           rotation={[0, Math.PI / 4, 0]}
           position={[0, 0, 0]}
@@ -105,7 +111,7 @@ export function ESP32Device({ position, onClick }: ESP32DeviceProps) {
       {/* SpO2 Sensor Module */}
       <group ref={spO2SensorRef} position={[-1.5, 0.2, 1.2]} onClick={handleClick}>
         <primitive 
-          object={additionalSensorModel.scene.clone()} 
+          object={additionalSensorScene} 
           scale={[3, 3, 3]} 
           rotation={[0, -Math.PI / 4, 0]}
           position={[0, 0, 0]}
@@ -127,7 +133,7 @@ export function ESP32Device({ position, onClick }: ESP32DeviceProps) {
       {/* Additional Sensor Module */}
       <group ref={additionalSensorRef} position={[0, 0.2, -1.8]} onClick={handleClick}>
         <primitive 
-          object={heartSensorModel.scene.clone()} 
+          object={additionalSensorScene2} 
           scale={[2.8, 2.8, 2.8]} 
           rotation={[0, Math.PI, 0]}
           position={[0, 0, 0]}
